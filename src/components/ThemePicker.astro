@@ -1,0 +1,40 @@
+<button type="button" class="theme-picker" aria-label="Dark theme" hidden>
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+    <g class="sun">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </g>
+  </svg>
+</button>
+<script>
+  const picker = document.querySelector<HTMLButtonElement>('.theme-picker')!
+  const root = document.documentElement
+
+  function updateButton() {
+    const dark = root.dataset.theme !== 'paper'
+    picker.setAttribute('aria-pressed', String(dark))
+    picker.title = dark ? 'Switch to Paper theme' : 'Switch to Dark theme'
+  }
+
+  updateButton()
+  picker.hidden = false
+  function setTheme(theme: string) {
+    root.dataset.theme = theme
+    updateButton()
+    try { localStorage.setItem('theme', theme) } catch {}
+  }
+  picker.onclick = () => setTheme(root.dataset.theme === 'paper' ? 'dark' : 'paper')
+
+  let typed = ''
+  document.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat ||
+        (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches('input, textarea, select')))) {
+      typed = ''
+      return
+    }
+    typed = (typed + event.key.toLowerCase()).slice(-5)
+    if (typed === 'idiot') setTheme('terminal')
+  })
+  console.info("Looking for bugs? Excellent. We’re hiring.\n(We’re not. It’s just me.)")
+</script>

@@ -1,0 +1,21 @@
+---
+import { blog, postMeta } from '../blog'
+import type { CollectionEntry } from 'astro:content'
+
+interface Props {
+  post: CollectionEntry<'posts'>
+  detail?: boolean
+}
+
+const { post, detail } = Astro.props
+const { date, starred, topic } = post.data
+const { formatted, minutes } = postMeta(post)
+---
+<div class="byline">
+  {topic && (detail ? <strong>{topic}</strong> :
+    <button class="topic" aria-pressed="false" title={`Filter by ${topic}`}>{topic}</button>)}
+  <time datetime={date.toISOString()}>{formatted}</time>
+  <span title={`${minutes} ${minutes === 1 ? 'minute' : 'minutes'} to read. Three years to write.`}>{minutes} min read</span>
+  {starred && <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-label="Starred" role="img"><path d="M10 0 13 6.5 20 7.5 15 12.5 16 20 10 16.3 4 20 5 12.5 0 7.5 7 6.5Z"/></svg>}
+  {detail && <a href={`${blog.editUrl}/${post.id}.md`} target="_blank">Edit on GitHub</a>}
+</div>

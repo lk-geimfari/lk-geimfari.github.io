@@ -1,0 +1,91 @@
+.content {
+    --astro-code-foreground: var(--heading);
+    --astro-code-background: var(--panel);
+    --astro-code-token-comment: var(--muted);
+    --astro-code-token-constant: var(--number);
+    --astro-code-token-function: var(--function);
+    --astro-code-token-keyword: var(--keyword);
+    --astro-code-token-parameter: var(--accent);
+    --astro-code-token-punctuation: var(--text);
+    --astro-code-token-string: var(--string);
+    --astro-code-token-string-expression: var(--string);
+    --astro-code-token-link: var(--number);
+}
+code { font: .78em/1.6 var(--mono); }
+:not(pre) > code {
+    border-radius: .25em;
+    padding: .08em .3em;
+    background: var(--panel);
+    color: var(--heading);
+}
+a:not(.anchor) code { color: inherit; }
+pre {
+    font: .9rem/1.7 var(--mono);
+    padding: 1.15rem;
+    margin: 1.5rem 0;
+    border-radius: .65rem;
+    tab-size: 4;
+}
+pre code { font: inherit; }
+.code-block { position: relative; margin: 1.6rem 0; }
+.code-block.more-code pre {
+    mask-image: linear-gradient(to right, black calc(100% - 1.6rem), transparent);
+}
+pre.wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.wrapped:has(.highlighted) code { min-width: 0; }
+.code-bar {
+    display: flex;
+    align-items: center;
+    padding: .15rem .65rem .15rem 1.15rem;
+    background: var(--panel);
+    border-bottom: 1px solid var(--divider);
+    border-radius: .65rem .65rem 0 0;
+    font: .8rem var(--mono);
+    color: var(--text);
+    text-transform: capitalize;
+}
+.code-bar span { margin-right: auto; }
+.code-bar button { display: grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; padding-inline: .35rem; }
+.code-bar button[aria-pressed="true"] { color: var(--accent); }
+.code-bar .close-code, .code-view .expand-code { display: none; }
+.code-view .close-code { display: grid; }
+.code-bar + pre { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.code-bar.filename { text-transform: none; overflow-wrap: anywhere; }
+html:has(.code-view[open], .sheet[open]) { overflow: hidden; }
+dialog.code-view {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: var(--panel);
+    color: var(--text);
+}
+.code-view .code-block { display: flex; flex-direction: column; height: 100%; margin: 0; }
+.code-view pre { flex: 1; margin: 0; }
+.code-block pre { margin-bottom: 0; }
+.code-bar .copied { color: var(--accent); }
+pre[data-numbered] { counter-reset: line; }
+pre[data-numbered] .line::before {
+    counter-increment: line;
+    content: counter(line);
+    display: inline-block;
+    min-width: 2ch;
+    margin-right: 1.25em;
+    text-align: right;
+    color: var(--muted);
+    user-select: none;
+}
+pre:has(.highlighted) code { display: block; min-width: max-content; }
+.line.highlighted {
+    display: inline-block;
+    width: 100%;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow: -3px 0 var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .copied { animation: confirm-copy .26s ease-out; }
+    @keyframes confirm-copy { from { opacity: 0; transform: translateY(3px); } }
+}

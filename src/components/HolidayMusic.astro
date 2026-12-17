@@ -1,0 +1,44 @@
+<button type="button" class="holiday-music" hidden aria-pressed="false">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g class="notes">
+      <path d="M9 18V5l12-2v13M9 9l12-2" />
+      <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+      <ellipse cx="18" cy="16" rx="3" ry="2.5" />
+    </g>
+    <path class="pause" d="M8 5v14M16 5v14" stroke-width="4" />
+  </svg>
+</button>
+<style>
+  button[aria-pressed="true"] { color: var(--accent); }
+  [aria-pressed="true"] .notes, [aria-pressed="false"] .pause { display: none; }
+</style>
+<script>
+  const { musicSrc, musicTitle } = document.documentElement.dataset
+  if (musicSrc && musicTitle) {
+    const button = document.querySelector<HTMLButtonElement>('.holiday-music')!
+    button.setAttribute('aria-label', musicTitle)
+    button.hidden = false
+    const music = new Audio()
+    music.loop = true
+    music.volume = 0.55
+
+    function updateButton() {
+      button.setAttribute('aria-pressed', String(!music.paused))
+      button.title = (music.paused ? 'Play ' : 'Pause ') + musicTitle
+    }
+
+    updateButton()
+    music.onplay = music.onpause = updateButton
+    button.onclick = async () => {
+      if (!music.src) music.src = musicSrc
+      if (!music.paused) return music.pause()
+      try {
+        await music.play()
+      } catch {
+        updateButton()
+        button.title = 'Playback failed. Click to retry.'
+      }
+    }
+    window.addEventListener('pagehide', () => music.pause())
+  }
+</script>

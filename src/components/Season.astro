@@ -1,0 +1,36 @@
+---
+import { seasons } from '../seasons'
+
+const calendar = seasons.map(({ id, from, to, decoration, snow, music }) =>
+  ({ id, from, to, decoration, snow, music }))
+const preview = import.meta.env.DEV
+const styles = seasons.flatMap(season => (['dark', 'paper'] as const).map(theme => {
+  const tokens = Object.entries(season[theme]).map(([key, value]) => `--${key}:${value}`)
+  if (season.logoClip) tokens.push(`--logo-clip:${season.logoClip}`)
+  return `[data-season="${season.id}"][data-theme="${theme}"]{${tokens.join(';')}}`
+})).join('\n')
+---
+<style is:inline set:html={styles}></style>
+<script define:vars={{ calendar, preview }}>
+  const now = new Date()
+  const day = [now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+  const override = preview && new URLSearchParams(location.search).get('season')
+  const season = calendar.find(({ id, from, to }) => {
+    if (override) return id === override
+    return from <= to ? from <= day && day <= to : day >= from || day <= to
+  })
+
+  if (season) {
+    const root = document.documentElement
+    root.dataset.season = season.id
+    if (season.decoration) {
+      root.dataset.decoration = ''
+      root.style.setProperty('--decoration', `url("${season.decoration}")`)
+    }
+    if (season.snow) root.dataset.snow = ''
+    if (season.music) {
+      root.dataset.musicSrc = season.music.src
+      root.dataset.musicTitle = season.music.title
+    }
+  }
+</script>

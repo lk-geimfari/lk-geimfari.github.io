@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 24">
+  <g transform="rotate(-20 16 15)">
+    <path d="M5 18 16 2l11 16Q16 22 5 18" fill="#7950cd"/>
+    <path d="M12 8h8l2.7 4H9.3Z" fill="#69e4d7"/>
+    <path d="M7 15h18l2 3Q16 22 5 18Z" fill="#ffca55"/>
+    <circle cx="16" cy="3" r="3" fill="#ffca55"/>
+  </g>
+</svg>

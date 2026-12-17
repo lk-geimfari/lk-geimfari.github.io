@@ -1,0 +1,202 @@
+---
+import ProjectArt from '../../components/ProjectArt.astro'
+import Layout from '../../layouts/Layout.astro'
+import { blog } from '../../blog'
+
+const projects = [
+  {
+    id: 'mimesis', name: 'mimesis', type: 'Python', url: blog.projects.mimesis,
+    description: 'Generate realistic test data in multiple languages. Populate a database, mock an API, or build JSON and XML documents from a schema.'
+  },
+  {
+    id: 'awesomeo', name: 'awesomo', type: 'Collection', url: blog.projects.awesomo,
+    description: 'Discover open-source projects to contribute to, organized by language. Explore everything from C and Clojure to Python, Rust and Scala.'
+  },
+  {
+    id: 'awesome-cryptography', name: 'awesome-cryptography', type: 'Collection', url: blog.projects.cryptography,
+    description: 'A curated collection of cryptography resources, with links to books, courses, libraries and tools.'
+  },
+  {
+    id: 'secretsclj', name: 'secrets.clj', type: 'Clojure', url: blog.projects.secrets,
+    description: 'Generate cryptographically strong random numbers and tokens for passwords, authentication and other application secrets.'
+  }
+]
+---
+<Layout title="Projects">
+  <section aria-label="Projects" aria-roledescription="carousel">
+    <div class="index-head">
+      <h1>Projects</h1>
+      <div class="controls" hidden>
+        <span class="counter"></span>
+        {['Previous', 'Next'].map(label => (
+          <button aria-label={label + ' project'}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12h16m-7-7 7 7-7 7"/>
+            </svg>
+          </button>
+        ))}
+      </div>
+    </div>
+    <p class="intro">Open-source projects I maintain or contribute to.</p>
+    <div class="slides" aria-live="polite">
+      {projects.map(({ id, name, type, url, description }) => (
+        <article id={id} aria-label={name}>
+          {id === 'mimesis' ? (
+            <img class="art" src="/assets/images/projects/mimesis.png" width="1024" height="1024" alt="" />
+          ) : (
+            <div class="art"><ProjectArt project={id} /></div>
+          )}
+          <div class="copy">
+            <span class="language">{type}</span>
+            <h2><a href={`#${id}`}>{name}</a></h2>
+            <p>{description}</p>
+            <div class="links">
+              <a class="repo" href={url}>GitHub <span aria-hidden="true">↗</span></a>
+              {id === 'mimesis' && <a href="https://mimesis.name/">Documentation ↗</a>}
+            </div>
+            {id === 'mimesis' && (
+              <details>
+                <summary>Key features</summary>
+                <ul>
+                  <li><a href="https://mimesis.name/foreword.html#performance">Performance benchmarks</a> for Python data generation.</li>
+                  <li>Access <a href="https://mimesis.name/api.html">built-in providers</a> through a <a href="https://mimesis.name/getting_started.html#generic-provider">single interface</a> or add your own.</li>
+                  <li>Generate data for <a href="https://mimesis.name/getting_started.html#locales">different locales</a> with <a href="https://mimesis.name/api.html#builtin-data-providers">country-specific providers</a>.</li>
+                  <li>Define nested schemas and replace sensitive production data.</li>
+                </ul>
+              </details>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+    <nav aria-label="All projects">
+      {projects.map(({ id, name, type }) => (
+        <a href={`#${id}`}>
+          <span>{name}</span>
+          <small>{type}</small>
+          <span aria-hidden="true">→</span>
+        </a>
+      ))}
+    </nav>
+  </section>
+</Layout>
+
+<script>
+  const carousel = document.querySelector<HTMLElement>('[aria-roledescription="carousel"]')!
+  const slides = [...carousel.querySelectorAll('article')]
+  const links = [...carousel.querySelectorAll<HTMLAnchorElement>('nav a')]
+  const controls = carousel.querySelector<HTMLElement>('.controls')!
+  const counter = controls.querySelector('span')!
+  let current = 0
+
+  function show(index: number) {
+    current = (index + slides.length) % slides.length
+    slides.forEach((slide, i) => {
+      slide.hidden = i !== current
+      if (i === current) links[i].setAttribute('aria-current', 'true')
+      else links[i].removeAttribute('aria-current')
+    })
+    counter.textContent = `${current + 1} / ${slides.length}`
+  }
+
+  function fromHash() {
+    show(Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash)))
+  }
+  fromHash()
+  controls.hidden = false
+  window.addEventListener('hashchange', fromHash)
+
+  function step(direction: number) {
+    show(current + direction)
+    history.replaceState(history.state, '', '#' + slides[current].id)
+  }
+  controls.querySelectorAll('button').forEach((button, i) => {
+    button.onclick = () => step(i ? 1 : -1)
+  })
+  links.forEach((link, index) => {
+    link.onclick = event => {
+      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) show(index)
+    }
+  })
+  carousel.addEventListener('keydown', event => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    event.preventDefault()
+    step(event.key === 'ArrowRight' ? 1 : -1)
+    if (!controls.contains(event.target as Node)) links[current].focus({ preventScroll: true })
+  })
+
+  const track = carousel.querySelector<HTMLElement>('.slides')!
+  let start: Touch | undefined
+  track.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : undefined
+  }, { passive: true })
+  track.addEventListener('touchend', event => {
+    if (!start) return
+    const end = event.changedTouches[0]
+    const dx = end.clientX - start.clientX
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(end.clientY - start.clientY)) step(dx < 0 ? 1 : -1)
+  })
+</script>
+
+<style>
+  .slides { touch-action: pan-y pinch-zoom; }
+  .intro { margin: .4rem 0 1.8rem; }
+  .controls, .links, nav a { display: flex; align-items: center; }
+  .controls { gap: .55rem; }
+  .counter { color: var(--muted); font: .85rem var(--mono); margin-right: .4rem; }
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    border: 1px solid var(--divider);
+    color: var(--heading);
+  }
+  button:first-of-type svg { transform: rotate(180deg); }
+  button:hover { color: var(--accent); background: var(--panel); }
+  article {
+    display: grid;
+    grid-template-columns: 58% 42%;
+    align-items: center;
+    background: var(--panel);
+    border-radius: 1rem;
+    padding: clamp(1.3rem, 4vw, 2.5rem);
+    margin-bottom: 1.5rem;
+    scroll-margin-top: 20rem;
+  }
+  .art { grid-column: 2; grid-row: 1; width: 100%; height: auto; color: var(--mark); }
+  .copy { grid-column: 1; grid-row: 1; }
+  .language { color: var(--accent); font: 500 .9rem var(--mono); }
+  h2 { font-size: clamp(2.1rem, 5vw, 3rem); margin: .7rem 0; line-height: 1; }
+  .copy p { margin: 0 0 1.4rem; }
+  .links { gap: 1.25rem; flex-wrap: wrap; font-weight: 600; font-size: .92rem; }
+  .repo { background: var(--heading); color: var(--background); padding: .55rem 1rem; border-radius: .5rem; }
+  .repo span { margin-left: .4rem; }
+  .repo:hover { background: var(--accent); color: var(--background); }
+  details { display: block; margin-top: 1rem; font-size: .9rem; }
+  summary { cursor: pointer; }
+  ul { padding-left: 1.2rem; }
+  li { margin-top: .5rem; }
+  li a, summary:hover { color: var(--accent); }
+  nav { margin-bottom: 3rem; }
+  nav a { gap: 1rem; padding: .9rem .35rem; font-weight: 570; }
+  nav a + a { border-top: 1px solid var(--divider); }
+  nav a::before { content: ''; width: .44rem; height: .44rem; background: var(--divider); border-radius: 50%; }
+  nav a[aria-current]::before { background: var(--mark); }
+  small { font-size: .85rem; font-weight: 400; color: var(--muted); margin-left: auto; }
+  @media (prefers-reduced-motion: no-preference) {
+    .art { animation: arrive .45s ease-out; }
+    @keyframes arrive { from { opacity: .3; transform: rotate(-12deg) scale(.93); } }
+  }
+  @media (max-width: 39rem) {
+    article { display: block; }
+    .art { display: block; width: 10rem; margin: 0 auto .6rem; }
+    .controls { gap: .35rem; }
+    .counter { font-size: .75rem; }
+    nav a { gap: .6rem; font-size: .92rem; }
+    small { font-size: .76rem; flex-shrink: 0; }
+    .links { gap: .9rem; font-size: .85rem; }
+  }
+</style>

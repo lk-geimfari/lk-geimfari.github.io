@@ -1,0 +1,85 @@
+---
+interface Props {
+  delay: number
+}
+---
+<canvas id="snow" data-delay={Astro.props.delay} aria-hidden="true"></canvas>
+
+<style>
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+  }
+  :global(html:not([data-snow])) canvas,
+  :global([data-theme="terminal"]) canvas { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    canvas { display: none; }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('#snow')
+  if (canvas && document.documentElement.hasAttribute('data-snow')) {
+    setTimeout(() => {
+      const ctx = canvas.getContext('2d')
+      if (ctx) startSnow(ctx)
+    }, Number(canvas.dataset.delay))
+  }
+
+  function startSnow(ctx: CanvasRenderingContext2D) {
+    const canvas = ctx.canvas
+    let width = 0, height = 0, time = 0, last = 0, frame = 0
+    const flakes: { x: number; y: number; size: number; phase: number }[] = []
+
+    function resize() {
+      cancelAnimationFrame(frame)
+      width = canvas.clientWidth
+      height = canvas.clientHeight
+      if (!width || !height) return
+      const scale = Math.min(devicePixelRatio, 2)
+      canvas.width = width * scale
+      canvas.height = height * scale
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      flakes.length = 0
+      const count = Math.min(160, width * height / 8500)
+      for (let i = 0; i < count; i++) {
+        flakes.push({
+          x: Math.random() * width, y: Math.random() * height,
+          size: .7 + Math.random() ** 2 * 1.7, phase: Math.random() * Math.PI * 2
+        })
+      }
+      last = 0
+      frame = requestAnimationFrame(draw)
+    }
+
+    function draw(now: number) {
+      if (!width || !height) return
+      frame = requestAnimationFrame(draw)
+      if (now - last < 1000 / 30) return
+      const dt = last ? Math.min((now - last) / 1000, .1) : 0
+      last = now
+      time += dt
+      const paper = document.documentElement.dataset.theme === 'paper'
+      ctx.clearRect(0, 0, width, height)
+      ctx.fillStyle = paper ? '#668ba0' : '#f1faff'
+      for (const f of flakes) {
+        f.x = (f.x + dt * (5 * Math.sin(time * .28) + 9 * Math.sin(time * .72 + f.phase)) + width) % width
+        f.y += dt * (8 + 10 * f.size)
+        if (f.y >= height + f.size) {
+          f.y = -4
+          f.x = Math.random() * width
+        }
+        ctx.globalAlpha = (.12 + f.size * .19) * (paper ? .72 : 1)
+        ctx.beginPath()
+        ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    new ResizeObserver(resize).observe(canvas)
+  }
+</script>

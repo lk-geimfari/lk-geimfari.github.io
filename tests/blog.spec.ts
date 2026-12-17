@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs'
+import { pageSize } from '../src/pagination'
+import { expect, test } from '@playwright/test'
+
+test('the static archive lists each indexed article once without JavaScript', async ({ browser, request }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false })
+  const index = await (await request.get('/search.json')).json()
+  const posts = Object.keys(index).map(id => '/' + id)
+  for (let i = 0; i < Math.max(posts.length, 1); i += pageSize) {
+    await page.goto(i ? `/page/${i / pageSize + 1}/` : '/')
+    const links = await page.locator('.post h2 a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')))
+    expect(links).toEqual(posts.slice(i, i + pageSize))
+    await expect(page.locator('.pagination [rel=next]')).toBeVisible({ visible: i + pageSize < posts.length })
+    await expect(page.locator('.pagination [rel=prev]')).toBeVisible({ visible: i > 0 })
+  }
+  await page.close()
+})
+
+test('global search from page two keeps the URL, title and results in sync', async ({ page }) => {
+  await page.goto('/')
+  const title = await page.title()
+  const next = page.locator('.pagination [rel=next]')
+  test.skip(!await next.isVisible(), 'Only one archive page')
+  await next.click()
+  await expect(page).toHaveURL(/\/page\/2\/$/)
+  const search = page.getByRole('searchbox')
+  const index = await (await page.request.get('/search.json')).json()
+  const target = Object.entries<{ id: string, title: string }[]>(index)
+    .slice(0, pageSize).find(([, sections]) => sections.some(section => section.id))
+  test.skip(!target, 'No section links on the first page')
+  const [slug, sections] = target!
+  const section = sections.find(item => item.id)!
+  await search.fill(section.title)
+  const hit = page.locator(`.matches a[href="/${slug}#${section.id}"]`)
+  await expect(hit).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe('/')
+  await expect(page).toHaveTitle(title)
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://isaak.dev/')
+  await hit.click()
+  await expect(page.locator(':target')).toBeInViewport()
+  await page.goBack()
+  await expect(search).toHaveValue(section.title)
+  await expect(hit).toBeVisible()
+})
+
+test('the search box and topic filter still work when the index is offline', async ({ page }) => {
+  await page.route('**/search.json', route => route.fulfill({ status: 503, json: { error: 'offline' } }))
+  await page.goto('/')
+  const card = page.locator('.post:has(.topic)').first()
+  test.skip(!await card.count(), 'No posts with topics on the first page')
+  const title = await card.locator('h2').innerText()
+  await page.getByRole('searchbox').fill(title)
+  await expect(card.locator('h2')).toHaveText(title)
+  await page.keyboard.press('Escape')
+  const topic = page.locator('.topic').first()
+  await topic.click()
+  await expect(topic).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(topic).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('mobile contents, code controls and theme survive navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  const index = await (await page.request.get('/search.json')).json()
+  const article = Object.keys(index).find(slug => {
+    const html = readFileSync(`dist/${slug}.html`, 'utf8')
+    return html.includes('class="toc-trigger') && html.includes('class="astro-code')
+  })
+  test.skip(!article, 'Requires an article with code and a table of contents')
+  await page.goto('/' + article)
+  await page.locator('.theme-picker').click()
+  const theme = await page.locator('html').getAttribute('data-theme')
+  await page.evaluate(() => scrollTo(0, 900))
+  await page.locator('.toc-trigger').click()
+  await page.locator('.sheet nav a').nth(1).click()
+  await expect(page.locator('.sheet')).not.toBeVisible()
+  await expect(page.locator(':target')).toBeInViewport()
+  const block = page.locator('.code-block').first()
+  const source = await block.locator('pre').textContent()
+  await block.getByRole('button', { name: 'Wrap lines' }).click()
+  await block.locator('.expand-code').click()
+  await expect(page.locator('.code-view pre.wrapped')).toHaveText(source!)
+  await page.keyboard.press('Escape')
+  await expect(block.locator('.expand-code')).toBeFocused()
+  await page.reload()
+  expect(await page.locator('html').getAttribute('data-theme')).toBe(theme)
+})

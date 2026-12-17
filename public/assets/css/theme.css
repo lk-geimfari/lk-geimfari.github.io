@@ -1,0 +1,78 @@
+:root, [data-theme="dark"] {
+    color-scheme: dark;
+    --background: #191a1c;
+    --surface: #222427;
+    --panel: #25272a;
+    --text: #d0cfcc;
+    --muted: #aaa9a5;
+    --heading: #f8f6f1;
+    --accent: #ff9566;
+    --mark: #ff9566;
+    --divider: #383a3d;
+    --keyword: #f28ac7;
+    --function: #c0aaff;
+    --string: #95d7ac;
+    --number: #86c3ff;
+}
+
+[data-theme="paper"] {
+    color-scheme: light;
+    --background: #f8f1df;
+    --surface: #fff9eb;
+    --panel: #efe5ce;
+    --text: #54402d;
+    --muted: #70593f;
+    --heading: #38291c;
+    --accent: #93471f;
+    --mark: #c16127;
+    --divider: #dbccaf;
+    --keyword: #9c3821;
+    --function: #744282;
+    --string: #47641f;
+    --number: #235a77;
+}
+
+[data-decoration]:not([data-theme="terminal"]) .brand {
+    position: relative;
+}
+
+[data-decoration]:not([data-theme="terminal"]) .brand::before {
+    content: "";
+    position: absolute;
+    width: 2rem;
+    height: 1.5rem;
+    left: -.72rem;
+    bottom: calc(50% + .32rem);
+    background: var(--decoration) center / contain no-repeat;
+    pointer-events: none;
+}
+
+.theme-picker svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+[data-theme]:not([data-theme="paper"]) .theme-picker .sun,
+[data-theme="paper"] .theme-picker .moon { display: none; }
+
+html[data-theme="terminal"] {
+    color-scheme: dark;
+    --background: #07110c;
+    --surface: #0c1c13;
+    --panel: #10251a;
+    --text: #b4e7bf;
+    --muted: #8eb69b;
+    --heading: #dcffe2;
+    --accent: #55ff88;
+    --mark: #55ff88;
+    --divider: #255036;
+    --keyword: #86f4cb;
+    --function: #d3ff72;
+    --string: #68ef95;
+    --number: #ffe28c;
+    --serif: var(--mono);
+    font-family: var(--mono);
+}
+[data-theme="terminal"] .index-head h1 { font-size: clamp(2rem, 9vw, 3.65rem); }

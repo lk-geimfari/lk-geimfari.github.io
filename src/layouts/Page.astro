@@ -1,0 +1,10 @@
+---
+import Layout from './Layout.astro'
+const { title } = Astro.props.frontmatter
+---
+<Layout title={title}>
+  <article class="reader">
+    <h1>{title}</h1>
+    <div class="content"><slot /></div>
+  </article>
+</Layout>

@@ -1,0 +1,42 @@
+---
+interface Props { project: string }
+const { project } = Astro.props
+const range = (count: number) => Array.from({ length: count }, (_, i) => i)
+---
+<svg viewBox="-130 -130 260 260" aria-hidden="true" fill="none" stroke="currentColor"
+  stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" style="display:block">
+  {project === 'awesomeo' && (
+    <g>
+      {[56, 0, -56].map(y => (
+        <g transform={`translate(0 ${y})`}>
+          {range(6).map(i => (
+            <path transform={`translate(0 ${10 - i * 4})`} fill="var(--panel)" d="M-100 0 0-46 100 0 0 46Z"/>
+          ))}
+        </g>
+      ))}
+      <path d="M-23-76-46-66-23-56 M23-76 46-66 23-56 M6-80-6-52" stroke-width="4"/>
+    </g>
+  )}
+  {project === 'awesome-cryptography' && (
+    <g>
+      {range(7).map(i => (
+        <path d={`M-${60-i*4} -10 V-45 a${60-i*4} ${60-i*4} 0 0 1 ${120-i*8} 0V-10`}/>
+      ))}
+      {range(11).map(i => (
+        <rect x={-83+i*4} y={-20+i*3} width={166-i*8} height={118-i*6} rx={24-i*1.5} fill="var(--panel)"/>
+      ))}
+      <path d="M-6 39a14 14 0 1 1 12 0l6 21h-24Z" fill="currentColor"/>
+    </g>
+  )}
+  {project === 'secretsclj' && (
+    <g transform="rotate(135)">
+      {range(10).map(i => <circle cx="-62" r={18+i*4} />)}
+      {range(5).map(i => (
+        <path transform={`translate(0 ${i*4})`} d="M-9-10H104"/>
+      ))}
+      {range(4).map(i => (
+        <path transform={`translate(${i*4} 0)`} d="M37 6V34M78 6V46"/>
+      ))}
+    </g>
+  )}
+</svg>

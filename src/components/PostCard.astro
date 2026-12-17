@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content'
+import PostMeta from './PostMeta.astro'
+
+interface Props {
+  post: CollectionEntry<'posts'>
+}
+
+const { post } = Astro.props
+---
+<article class="post">
+  <PostMeta post={post} />
+  <h2 style={`view-transition-name: post-${post.id}`}><a href={`/${post.id}`}>{post.data.title}</a></h2>
+  <p>{post.data.description}</p>
+  <div class="matches"></div>
+</article>
+<style>
+  .matches { font-size: .9rem; color: var(--accent); }
+  .matches :global(a) { display: block; width: fit-content; padding-top: .5rem; }
+  .matches :global(a:hover) { text-decoration: underline; }
+</style>

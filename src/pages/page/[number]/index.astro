@@ -1,0 +1,13 @@
+---
+import Archive from '../../../components/Archive.astro'
+import { publishedPosts } from '../../../blog'
+import { extraPages } from '../../../pagination'
+
+export async function getStaticPaths() {
+  const posts = await publishedPosts()
+  return extraPages(posts.length).map(page => ({
+    params: { number: String(page) }
+  }))
+}
+---
+<Archive page={Number(Astro.params.number)} />

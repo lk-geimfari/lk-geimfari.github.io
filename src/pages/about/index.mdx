@@ -1,0 +1,40 @@
+---
+layout: ../../layouts/Page.astro
+title: About
+---
+
+import Hiatus from '../../components/Hiatus.astro'
+import { blog } from '../../blog'
+
+Hey, I’m Isaak. I write software, mostly in `Python`, `Go`, and `JavaScript`.
+
+If you’ve ever needed a few thousand imaginary people to populate a test
+database, you might know me through <a href={blog.projects.mimesis}>Mimesis</a>.
+You can find more of my open-source work on the [Projects](/projects/) page.
+
+I also know `Erlang` and `Clojure`, though I’ve never used either in production.
+Apparently, the universe is fine with me learning both languages.
+It draws the line at anyone paying me to use them.
+
+## Why I write
+
+Most [articles](/) here start with me thinking, “This is obvious. I can
+explain it in two paragraphs.” Then I get to the second paragraph and
+realize I don’t actually understand it.
+
+Six hours and a few broken examples later, it’s obvious again.
+Hence the name *{blog.title}*.
+
+You might be wondering what I do with the time between those six-hour
+bursts of productivity.
+
+<Hiatus />
+
+## Get in touch
+
+Found a bug in an example? Have a question about a project or an idea for
+an article? Drop me a line at <a href={`mailto:${blog.email}`}>{blog.email}</a>.
+
+I’m also happy to hear about collaborations and job opportunities.
+If the job involves Erlang or Clojure, I’m in. Let’s keep it between us
+until I’ve signed the contract.

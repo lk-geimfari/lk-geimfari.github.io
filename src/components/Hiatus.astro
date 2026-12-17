@@ -1,0 +1,120 @@
+---
+import { publishedPosts } from '../blog'
+
+const posts = await publishedPosts()
+const latest = posts[0]
+const currentYear = new Date().getUTCFullYear()
+const firstYear = posts.at(-1)?.data.date.getUTCFullYear() ?? currentYear
+const years = Array.from({ length: currentYear - firstYear + 1 }, (_, i) => {
+  const year = firstYear + i
+  return { year, count: posts.filter(post => post.data.date.getUTCFullYear() === year).length }
+})
+const peak = Math.max(1, ...years.map(({ count }) => count))
+const points = years.map(({ count }, i) => ({
+  x: (i + .5) * 100 / years.length,
+  y: 100 - count / peak * 100
+}))
+const line = points.map(({ x, y }) => `${x},${y}`).join(' ')
+---
+{latest && (
+  <>
+    <figure>
+      <figcaption>
+        <strong data-last-post={latest.data.date.toISOString()}>
+          {Math.max(0, Math.floor((Date.now() - latest.data.date.getTime()) / 86400000)).toLocaleString('en-US')}
+        </strong>
+        <span><span class="unit">days</span> since <a href={`/${latest.id}`}>my last post</a></span>
+      </figcaption>
+      <div class="history">
+        <h3>Posts per year</h3>
+        <div class="chart">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="fade" x2="0" y2="1">
+                <stop stop-color="currentColor" stop-opacity=".3" />
+                <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <polygon points={`${points[0].x},100 ${line} ${points.at(-1)!.x},100`} fill="url(#fade)" />
+            <polyline points={line} fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
+          </svg>
+          {years.map(({ year, count }, i) => (
+            <div class="year" style={`--level: ${points[i].y}%`}>
+              <span>{year}</span>
+              <b>{count}</b>
+            </div>
+          ))}
+        </div>
+      </div>
+    </figure>
+    <p>I’d love to tell you I’ve been busy. I’m just fucking lazy.</p>
+  </>
+)}
+<script>
+  const counter = document.querySelector<HTMLElement>('[data-last-post]')
+  if (counter) {
+    const days = Math.max(0, Math.floor((Date.now() - Date.parse(counter.dataset.lastPost!)) / 86400000))
+    counter.textContent = days.toLocaleString('en-US')
+    document.querySelector('.unit')!.textContent = days === 1 ? 'day' : 'days'
+  }
+</script>
+<style>
+  figure {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    align-items: center;
+    gap: 2rem;
+    margin: 1.8rem 0 1.3rem;
+    padding: 1.6rem 0 1.8rem;
+    border-block: 1px solid var(--divider);
+    font: 500 .94rem/1.4 'DM Sans Variable', sans-serif;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  strong {
+    display: block;
+    white-space: nowrap;
+    font: 540 clamp(3.8rem, 8vw, 5rem)/1 var(--serif);
+    letter-spacing: -.05em;
+    color: var(--accent);
+  }
+  .history h3 { margin: 0; font: inherit; font-size: .85rem; font-weight: 600; }
+  .chart {
+    position: relative;
+    display: flex;
+    height: 4.5rem;
+    margin: 2rem 0 1.7rem;
+    font-size: .77rem;
+    border-bottom: 1px solid var(--divider);
+  }
+  .chart::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 50%;
+    border-block: 1px dashed var(--divider);
+  }
+  svg { position: absolute; width: 100%; height: 100%; color: var(--accent); }
+  .year { flex: 1; position: relative; text-align: center; }
+  .year span, b { position: absolute; left: 50%; transform: translateX(-50%); }
+  .year span { white-space: nowrap; top: calc(100% + .6rem); }
+  b { top: calc(var(--level) - 1.6rem); color: var(--heading); }
+  .year::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: var(--level);
+    transform: translate(-50%, -50%);
+    width: .45rem;
+    height: .45rem;
+    background: var(--accent);
+    border: 2px solid var(--background);
+    border-radius: 50%;
+  }
+  .year:last-child::after { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  @media (max-width: 42rem) {
+    figure { grid-template-columns: 1fr; gap: 1.5rem; }
+    figcaption { display: flex; align-items: center; gap: 1rem; }
+    strong { font-size: clamp(2.6rem, 14vw, 3.8rem); }
+    .chart { font-size: .72rem; }
+  }
+</style>

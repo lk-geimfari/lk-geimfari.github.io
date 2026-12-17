@@ -1,0 +1,152 @@
+---
+import { render } from 'astro:content'
+import type { InferGetStaticPropsType } from 'astro'
+import { publishedPosts } from '../blog'
+import Layout from '../layouts/Layout.astro'
+import PostMeta from '../components/PostMeta.astro'
+
+export async function getStaticPaths() {
+  const posts = await publishedPosts()
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: { post, next: posts[index + 1] ?? posts[0] }
+  }))
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>
+const { post, next } = Astro.props
+const { Content, headings } = await render(post)
+const sections = headings.filter(heading => heading.depth === 2)
+---
+<Layout {...post.data}>
+  <div class="reading-progress" aria-hidden="true"></div>
+  <div class="reading">
+    <article class="reader">
+      <a href="/" class="back">← All articles</a>
+      <h1 style={`view-transition-name: post-${post.id}`}>{post.data.title}</h1>
+      <PostMeta post={post} detail />
+      {sections.length > 1 && (
+        <aside>
+          <details class="contents">
+            <summary>On this page</summary>
+            <nav aria-label="On this page">
+              {sections.map(({ slug, text }) => <a href={`#${slug}`}>{text}</a>)}
+            </nav>
+          </details>
+        </aside>
+      )}
+      <div class="content"><Content /></div>
+      {next.id !== post.id && <a class="next" href={`/${next.id}`}>Read next → <h2>{next.data.title}</h2></a>}
+    </article>
+  </div>
+  {sections.length > 1 && (
+    <>
+      <button class="toc-trigger" aria-label="On this page" aria-haspopup="dialog" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h.1M4 12h.1M4 18h.1M9 6h11M9 12h11M9 18h11" />
+        </svg>
+      </button>
+      <dialog class="sheet" aria-label="On this page">
+        <header>On this page <button aria-label="Close">×</button></header>
+        <nav aria-label="Sections">
+          {sections.map(({ slug, text }) => <a href={`#${slug}`}>{text}</a>)}
+        </nav>
+        <a href="#">↑ Back to top</a>
+      </dialog>
+    </>
+  )}
+  <button class="quote-link" hidden>Copy link to text</button>
+  <script is:inline src="/assets/js/vanilla-back-to-top.min.js"></script>
+  <script is:inline>
+    addBackToTop({ diameter: 40, backgroundColor: 'var(--accent)', textColor: 'var(--background)' })
+  </script>
+</Layout>
+<script src="../scripts/reader.ts"></script>
+<style>
+  :global(.focus-mode .masthead), :global(.focus-mode) :is(aside, .back, .toc-trigger) { visibility: hidden; }
+  @media (min-width: 62rem) {
+    :global(.focus-mode) .reader:has(.contents) { margin-inline: auto; }
+  }
+  .toc-trigger {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    right: 1.25rem;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    width: 2.75rem;
+    height: 2.75rem;
+    z-index: 4;
+    border-radius: 50%;
+    color: var(--background);
+    background: var(--accent);
+  }
+  @media (width < 62rem) {
+    :global(body:has(.toc-trigger) #back-to-top) { display: none; }
+  }
+  .sheet {
+    width: min(100%, 32rem);
+    max-width: 100%;
+    max-height: 75dvh;
+    margin: auto auto 0;
+    border: 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding: .5rem 1.35rem calc(.75rem + env(safe-area-inset-bottom));
+    background: var(--panel);
+    color: var(--text);
+  }
+  .sheet[open] { display: flex; flex-direction: column; }
+  .sheet::backdrop { background: #0008; }
+  .sheet header { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+  .sheet button { width: 2.75rem; height: 2.75rem; font-size: 1.5rem; }
+  .sheet nav { overflow: auto; overscroll-behavior: contain; border-block: 1px solid var(--divider); }
+  .sheet a { display: block; padding-block: .7rem; }
+  .sheet > a, .sheet a[aria-current] { color: var(--accent); font-weight: 650; }
+  .reading { position: relative; }
+  .reading-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 2px;
+    z-index: 5;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .quote-link {
+    position: absolute;
+    z-index: 4;
+    background: var(--heading);
+    color: var(--background);
+    padding: .5rem .85rem;
+    font-size: .85rem;
+    border-radius: .5rem;
+  }
+  .reader h1 { margin: 1.1rem 0; font-size: clamp(2rem, 3.8vw, 2.85rem); }
+  .back, .next { color: var(--accent); font-size: .94rem; font-weight: 550; }
+  .next { display: block; margin-top: 3rem; padding-top: 1.65rem; border-top: 1px solid var(--divider); }
+  .next h2 { margin-top: .65rem; }
+  .next:hover h2 { color: var(--accent); }
+  .contents { margin-top: 1.75rem; font-size: .83rem; color: var(--muted); }
+  summary { color: var(--heading); font-weight: 650; cursor: pointer; }
+  .contents nav { position: relative; margin-top: .55rem; border-left: 1px solid var(--divider); }
+  .contents nav::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: var(--position, 0);
+    height: var(--length, 0);
+    width: 2px;
+    background: var(--accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .contents nav::before { transition: top .2s, height .2s; }
+  }
+  .contents a { display: block; padding: .3rem 0 .3rem .85rem; }
+  @media (min-width: 62rem) {
+    :global(body):has(.contents) { max-width: 56rem; }
+    .reader:has(.contents) { margin-left: 0; width: 72%; }
+    .reader:has(.contents) h1 { font-size: 2.35rem; }
+    aside { position: absolute; inset: 0 0 0 77%; }
+    .contents { position: sticky; top: 2rem; margin-top: 0; }
+    .contents nav { max-height: calc(100vh - 6rem); overflow: auto; }
+  }
+</style>
